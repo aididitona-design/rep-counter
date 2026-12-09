@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Rep Counter</title>
-<meta name="description" content="A phone-friendly workout counter with two modes: count reps only, or count reps and sets. You tap a big weight-plate button to add a rep, set a target, finish sets into a log and run a rest timer. Bold gym look with a blue plate on a dark rubber-floor background, like a tally clicker for training.">
+<meta name="description" content="A phone-friendly workout counter with two modes: count reps only, count reps and sets, or tap once per finished set. You tap a big weight-plate button to add a rep, set a target, finish sets into a log and run a rest timer. Bold gym look with a blue plate on a dark rubber-floor background, like a tally clicker for training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -29,8 +29,8 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
 .app{max-width:520px;margin:0 auto;padding:16px max(4vw,14px) 28px;display:flex;flex-direction:column;gap:16px;min-height:100%}
 h1{font:400 30px/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
-.seg button{border:0;background:none;min-height:44px;border-radius:999px;font-weight:700;font-size:16px;color:var(--mute)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{border:0;background:none;min-height:44px;border-radius:999px;font-weight:700;font-size:15px;line-height:1.15;padding:4px 6px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 .plate{position:relative;width:min(100%,62vh);aspect-ratio:1;margin:0 auto;border:0;padding:0;border-radius:50%;
 background:radial-gradient(circle at 50% 50%,#2a2d33 0 9%,#9aa0a8 9.5% 11%,var(--blue) 11.5% 60%,var(--blue2) 60.5% 62%,var(--blue) 62.5% 88%,#0f2f80 88.5% 100%);
@@ -78,6 +78,7 @@ display:grid;place-items:center;transition:transform .08s ease;user-select:none}
   <div class="seg" role="group" aria-label="Mode">
     <button id="mReps" aria-pressed="true">Reps only</button>
     <button id="mSets" aria-pressed="false">Reps + sets</button>
+    <button id="mQuick" aria-pressed="false">Tap per set</button>
   </div>
 
   <div class="rest" id="rest" role="status"><div><div style="font-weight:600;font-size:14px">Rest</div><b id="restT">1:00</b></div><div style="display:flex;gap:8px"><button id="rest15">+15s</button><button id="restSkip">Skip</button></div></div>
@@ -103,7 +104,7 @@ display:grid;place-items:center;transition:transform .08s ease;user-select:none}
       <div class="step"><label>Sets</label><div class="stepper"><button data-k="tSets" data-d="-1" aria-label="Fewer sets">−</button><output id="tSets">3</output><button data-k="tSets" data-d="1" aria-label="More sets">+</button></div></div>
       <div class="step"><label>Rest (seconds)</label><div class="stepper"><button data-k="restS" data-d="-15" aria-label="Shorter rest">−</button><output id="restS">60</output><button data-k="restS" data-d="15" aria-label="Longer rest">+</button></div></div>
     </div>
-    <label class="toggle"><input type="checkbox" id="auto" checked> Finish the set by itself when I hit the target</label>
+    <label class="toggle" id="autoRow"><input type="checkbox" id="auto" checked> Finish the set by itself when I hit the target</label>
   </section>
 
   <section class="card" id="logCard" hidden>
@@ -126,6 +127,7 @@ display:grid;place-items:center;transition:transform .08s ease;user-select:none}
     </div>
   </section>
 
+  <p class="hint" id="quickHint" hidden>Do your set, then tap the plate once. Each tap logs one set of your reps-per-set and starts the rest timer. Did fewer reps? Use −1 rep to fix the last set.</p>
   <p class="hint">Tip: on a keyboard, Space adds a rep and Backspace removes one. Your count is kept on this device if you close the page.</p>
 </main>
 <script>
@@ -143,14 +145,18 @@ const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const clock=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 
 function render(){
-  const sets=S.mode==='sets';
-  $('mReps').setAttribute('aria-pressed',!sets);$('mSets').setAttribute('aria-pressed',sets);
+  const q=S.mode==='quick',sets=S.mode==='sets'||q;
+  $('mReps').setAttribute('aria-pressed',S.mode==='reps');$('mSets').setAttribute('aria-pressed',S.mode==='sets');$('mQuick').setAttribute('aria-pressed',q);
   $('setCard').hidden=!sets;$('logCard').hidden=!sets;$('repCard').hidden=sets;
-  $('finish').hidden=!sets;$('plus5').hidden=sets;
-  const n=sets?S.setReps:S.reps;
+  $('finish').hidden=S.mode!=='sets';$('plus5').hidden=sets;$('autoRow').hidden=q;$('quickHint').hidden=!q;
+  $('minus').textContent=q?'−1 rep':'−1';$('minus').setAttribute('aria-label',q?'Take one rep off the last set':'Remove one rep');
+  $('reset').textContent=q?'Undo set':'Reset';
+  const n=q?S.sets.length:sets?S.setReps:S.reps;
   $('num').textContent=n;
-  const goal=sets?S.tReps:S.goal;
-  $('tag').textContent=sets?('Set '+Math.min(S.sets.length+1,Math.max(S.tSets,S.sets.length+1))+' of '+S.tSets):(goal?'Target '+goal:'Reps');
+  const goal=q?S.tSets:sets?S.tReps:S.goal;
+  $('tag').textContent=q?('Sets done · '+S.tReps+' reps each'):sets?('Set '+Math.min(S.sets.length+1,Math.max(S.tSets,S.sets.length+1))+' of '+S.tSets):(goal?'Target '+goal:'Reps');
+  document.querySelector('.tap').textContent=q?'Tap when the set is done':'Tap to count';
+  $('plate').setAttribute('aria-label',q?'Log one finished set':'Add one rep');
   const p=goal?Math.min(n/goal,1):0;
   $('arc').style.strokeDashoffset=295.3*(1-p);
   for(const k of['tReps','tSets','restS','goal'])$(k).textContent=S[k];
@@ -162,8 +168,13 @@ function render(){
   $('done').textContent=doneMsg;
 }
 function flash(){const p=$('plate');p.classList.remove('hit');void p.offsetWidth;p.classList.add('hit');setTimeout(()=>p.classList.remove('hit'),90)}
+function quickSet(){
+  if(S.sets.length>=S.tSets){doneMsg='All '+S.tSets+' sets done. Tap New workout to start again.';render();return}
+  S.setReps=S.tReps;finishSet();
+}
 function add(d){
   doneMsg='';
+  if(S.mode==='quick'){const l=S.sets[S.sets.length-1];if(l&&d<0){l.reps=Math.max(0,l.reps-1);if(!l.reps)S.sets.pop()}save();render();return}
   if(S.mode==='sets'){
     S.setReps=Math.max(0,S.setReps+d);
     if(d>0&&S.auto&&S.setReps>=S.tReps){save();render();finishSet();return}
@@ -185,13 +196,14 @@ function startRest(){if(!S.restS)return;restEnd=Date.now()+S.restS*1000;$('rest'
 function stopRest(){clearInterval(restTimer);restTimer=null;$('rest').classList.remove('on')}
 function tick(){const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){stopRest();buzz([200,100,200]);doneMsg='Rest over, go!';render();return}$('restT').textContent=fmt(left)}
 
-$('plate').addEventListener('click',()=>{flash();add(1)});
+$('plate').addEventListener('click',()=>{flash();S.mode==='quick'?quickSet():add(1)});
 $('minus').addEventListener('click',()=>add(-1));
 $('plus5').addEventListener('click',()=>add(5));
-$('reset').addEventListener('click',()=>{doneMsg='';if(S.mode==='sets')S.setReps=0;else S.reps=0;save();render()});
+$('reset').addEventListener('click',()=>{doneMsg='';if(S.mode==='quick'){S.sets.pop();stopRest();save();render();return}if(S.mode==='sets')S.setReps=0;else S.reps=0;save();render()});
 $('finish').addEventListener('click',finishSet);
 $('mReps').addEventListener('click',()=>{S.mode='reps';doneMsg='';save();render()});
 $('mSets').addEventListener('click',()=>{S.mode='sets';doneMsg='';save();render()});
+$('mQuick').addEventListener('click',()=>{S.mode='quick';S.setReps=0;doneMsg='';save();render()});
 $('auto').addEventListener('change',e=>{S.auto=e.target.checked;save()});
 $('undoSet').addEventListener('click',()=>{const s=S.sets.pop();if(s)S.setReps=s.reps;doneMsg='';stopRest();save();render()});
 $('newWorkout').addEventListener('click',()=>{S.sets=[];S.setReps=0;doneMsg='';stopRest();save();render()});
@@ -201,7 +213,7 @@ document.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>
 document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   if(e.code==='Space'&&e.target.id!=='plate'&&e.target.tagName==='BUTTON')return;
-  if(e.code==='Space'){e.preventDefault();if(e.target.id!=='plate'){flash();add(1)}}
+  if(e.code==='Space'){e.preventDefault();if(e.target.id!=='plate'){flash();S.mode==='quick'?quickSet():add(1)}}
   else if(e.code==='Backspace'){e.preventDefault();add(-1)}
 });
 render();
