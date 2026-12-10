@@ -15,17 +15,17 @@
 /* VOICE: gym-floor direct, big and glanceable mid-set, no fuss.
    IDEA: a bumper weight plate you slap to count.
    PICTURE: the plate itself, huge, with the count stamped in its centre.
-   COLOUR and TYPE: rubber-floor charcoal ground, plate blue, chalk white, red-plate accent; Anton numerals, Barlow text.
+   COLOUR and TYPE: rubber-floor charcoal ground, plate blue, chalk white, green 'go' accent for progress, teal for rest, red kept only for delete warnings; Anton numerals, Barlow text.
    LAYOUT: one column, mode switch on top, plate fills the screen, controls under thumb. */
 :root{color-scheme:light dark;
 --bg:light-dark(#eef0f3,#15171b);--panel:light-dark(#ffffff,#20242a);--ink:light-dark(#14171c,#f3f4f6);--mute:light-dark(#5b6370,#9aa3b0);
---blue:#1f53d6;--blue2:#163fa6;--red:#e2322b;--chalk:#f7f7f2;--line:light-dark(#d5d9e0,#323843)}
+--blue:#1f53d6;--blue2:#163fa6;--red:#e2322b;--go:#15803d;--goText:light-dark(#15803d,#4ade80);--meter:#3ee07a;--teal:#0f766e;--chalk:#f7f7f2;--line:light-dark(#d5d9e0,#323843)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
-button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+button:focus-visible{outline:3px solid var(--goText);outline-offset:3px}
 .app{max-width:520px;margin:0 auto;padding:16px max(4vw,14px) 28px;display:flex;flex-direction:column;gap:16px;min-height:100%}
 h1{font:400 30px/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -44,7 +44,7 @@ display:grid;place-items:center;transition:transform .08s ease;user-select:none}
 .ring circle{fill:none;stroke-width:6;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .btn{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:17px}
-.btn.go{background:var(--red);border-color:var(--red);color:#fff}
+.btn.go{background:var(--go);border-color:var(--go);color:#fff}
 .btn.wide{grid-column:1/-1}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
 .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -60,11 +60,11 @@ display:grid;place-items:center;transition:transform .08s ease;user-select:none}
 .log li{display:flex;justify-content:space-between;padding:8px 10px;border-radius:10px;background:var(--bg);font-weight:600}
 .log li em{font-style:normal;color:var(--mute);font-weight:400;white-space:nowrap}
 .empty{color:var(--mute);margin:8px 0 0;font-size:15px}
-.rest{display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--red);color:#fff;border-radius:16px;padding:12px 14px}
+.rest{display:none;align-items:center;justify-content:space-between;gap:10px;background:var(--teal);color:#fff;border-radius:16px;padding:12px 14px}
 .rest.on{display:flex}
 .rest b{font:400 34px/1 Anton,Impact,sans-serif;white-space:nowrap}
 .rest button{min-height:44px;border-radius:12px;border:2px solid #fff;background:none;color:#fff;font-weight:700;padding:0 14px}
-.done{text-align:center;font-weight:700;color:var(--red);min-height:24px;margin:-6px 0 0}
+.done{text-align:center;font-weight:700;color:var(--goText);min-height:24px;margin:-6px 0 0}
 .toggle{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:15px;font-weight:600}
 .toggle input{width:22px;height:22px;accent-color:var(--blue)}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
@@ -105,7 +105,7 @@ h2{font:400 24px/1.1 Anton,Impact,sans-serif;margin:0;letter-spacing:.3px}
   <div class="rest" id="rest" role="status"><div><div style="font-weight:600;font-size:14px">Rest</div><b id="restT">1:00</b></div><div style="display:flex;gap:8px"><button id="rest15">+15s</button><button id="restSkip">Skip</button></div></div>
 
   <button class="plate" id="plate" aria-label="Add one rep">
-    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" stroke="rgba(255,255,255,.12)"/><circle id="arc" cx="50" cy="50" r="47" stroke="#e2322b" stroke-dasharray="295.3" stroke-dashoffset="295.3"/></svg>
+    <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" stroke="rgba(255,255,255,.12)"/><circle id="arc" cx="50" cy="50" r="47" stroke="#3ee07a" stroke-dasharray="295.3" stroke-dashoffset="295.3"/></svg>
     <span class="tag" id="tag">Reps</span>
     <span class="num" id="num" aria-live="polite">0</span>
     <span class="tap">Tap to count</span>
