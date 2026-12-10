@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Rep Counter</title>
-<meta name="description" content="A phone-friendly workout counter with two modes: count reps only, count reps and sets, or tap once per finished set. You name the exercise and keep a dated workout log you can add to, edit and delete from. You tap a big weight-plate button to add a rep, set a target, finish sets into a log and run a rest timer. Bold gym look with a blue plate on a dark rubber-floor background, like a tally clicker for training.">
+<meta name="description" content="A phone-friendly workout counter with two modes: count reps only, count reps and sets, or tap once per finished set, plus a timed hold mode with countdowns for planks and other isometric holds. You name the exercise and keep a dated workout log you can add to, edit and delete from. You tap a big weight-plate button to add a rep, set a target, finish sets into a log and run a rest timer. Bold gym look with a blue plate on a dark rubber-floor background, like a tally clicker for training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -29,7 +29,7 @@ button:focus-visible{outline:3px solid var(--goText);outline-offset:3px}
 .app{max-width:520px;margin:0 auto;padding:16px max(4vw,14px) 28px;display:flex;flex-direction:column;gap:16px;min-height:100%}
 h1{font:400 30px/1.05 Anton,Impact,sans-serif;margin:0;letter-spacing:.5px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
 .seg button{border:0;background:none;min-height:44px;border-radius:999px;font-weight:700;font-size:15px;line-height:1.15;padding:4px 6px;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--blue);color:#fff}
 .plate{position:relative;width:min(100%,62vh);aspect-ratio:1;margin:0 auto;border:0;padding:0;border-radius:50%;
@@ -69,6 +69,9 @@ display:grid;place-items:center;transition:transform .08s ease;user-select:none}
 .toggle input{width:22px;height:22px;accent-color:var(--blue)}
 .hint{font-size:13px;color:var(--mute);text-align:center;margin:0}
 [hidden]{display:none!important}
+@media(max-width:430px){.seg{grid-template-columns:repeat(2,minmax(0,1fr));border-radius:22px}.seg button{border-radius:18px}}
+.plate.holding{background:radial-gradient(circle at 50% 50%,#1b8a4a 0 60%,#14713b 60.5% 62%,#1b8a4a 62.5% 88%,#0f5c30 88.5% 100%)}
+.plate.readying{background:radial-gradient(circle at 50% 50%,var(--teal) 0 60%,#0b5c56 60.5% 62%,var(--teal) 62.5% 88%,#094a45 88.5% 100%)}
 .ex label,.f label{display:block;font-size:14px;color:var(--mute);font-weight:600;margin-bottom:4px}
 input[type=text],input[type=date],input[type=number]{width:100%;min-height:48px;font:600 17px Barlow,system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
 input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
@@ -97,6 +100,7 @@ h2{font:400 24px/1.1 Anton,Impact,sans-serif;margin:0;letter-spacing:.3px}
     <button id="mReps" aria-pressed="true">Reps only</button>
     <button id="mSets" aria-pressed="false">Reps + sets</button>
     <button id="mQuick" aria-pressed="false">Tap per set</button>
+    <button id="mHold" aria-pressed="false">Timed hold</button>
   </div>
 
   <div class="ex"><label for="exName">Exercise</label><input type="text" id="exName" list="exList" placeholder="Pick or type, e.g. Push-ups" autocomplete="off" maxlength="60"></div>
@@ -128,10 +132,22 @@ h2{font:400 24px/1.1 Anton,Impact,sans-serif;margin:0;letter-spacing:.3px}
     <label class="toggle" id="autoRow"><input type="checkbox" id="auto" checked> Finish the set by itself when I hit the target</label>
   </section>
 
+  <section class="card" id="holdCard" hidden>
+    <div class="steps">
+      <div class="step"><label>Hold time (sec)</label><div class="stepper"><button data-k="holdS" data-d="-5" aria-label="Shorter hold">−</button><output data-o="holdS">30</output><button data-k="holdS" data-d="5" aria-label="Longer hold">+</button></div></div>
+      <div class="step"><label>Holds per set</label><div class="stepper"><button data-k="hReps" data-d="-1" aria-label="Fewer holds per set">−</button><output data-o="hReps">1</output><button data-k="hReps" data-d="1" aria-label="More holds per set">+</button></div></div>
+      <div class="step"><label>Sets</label><div class="stepper"><button data-k="hSets" data-d="-1" aria-label="Fewer sets">−</button><output data-o="hSets">3</output><button data-k="hSets" data-d="1" aria-label="More sets">+</button></div></div>
+      <div class="step"><label>Rest between sets</label><div class="stepper"><button data-k="restS" data-d="-15" aria-label="Shorter rest between sets">−</button><output data-o="restS">60</output><button data-k="restS" data-d="15" aria-label="Longer rest between sets">+</button></div></div>
+      <div class="step"><label>Rest between holds</label><div class="stepper"><button data-k="repRest" data-d="-5" aria-label="Shorter rest between holds">−</button><output data-o="repRest">10</output><button data-k="repRest" data-d="5" aria-label="Longer rest between holds">+</button></div></div>
+      <div class="step"><label>Get ready (sec)</label><div class="stepper"><button data-k="getReady" data-d="-1" aria-label="Shorter get ready">−</button><output data-o="getReady">5</output><button data-k="getReady" data-d="1" aria-label="Longer get ready">+</button></div></div>
+    </div>
+    <p class="hint" style="text-align:start;margin-top:10px">Tap the plate to start. You get a short countdown to get in position, then the hold timer runs. Beeps mark the last 3 seconds of each countdown and the end of each hold. Extra holds in a set start by themselves. Tap again to pause.</p>
+  </section>
+
   <section class="card" id="logCard" hidden>
     <div class="stats">
       <div><b id="sDone">0/3</b><span>sets</span></div>
-      <div><b id="sTotal">0</b><span>total reps</span></div>
+      <div><b id="sTotal">0</b><span id="sTotalL">total reps</span></div>
     </div>
     <ul class="log" id="log"></ul>
     <p class="empty" id="empty">Finished sets show up here.</p>
@@ -166,6 +182,7 @@ h2{font:400 24px/1.1 Anton,Impact,sans-serif;margin:0;letter-spacing:.3px}
       <div class="f"><label for="fDate">Date</label><input type="date" id="fDate"></div>
       <div class="f"><label for="fWeight">Weight (optional)</label><input type="text" id="fWeight" maxlength="20" placeholder="e.g. 20 kg"></div>
     </div>
+    <div class="f"><label for="fHold">Hold time in seconds (for timed holds, optional)</label><input type="number" inputmode="numeric" min="0" max="3600" id="fHold" placeholder="e.g. 30"></div>
     <div class="f"><label>Reps in each set</label><div id="fSets"></div>
       <button type="button" class="btn sm" id="fAddSet">+ Add set</button></div>
     <p class="err" id="fErr" role="alert"></p>
@@ -176,12 +193,12 @@ h2{font:400 24px/1.1 Anton,Impact,sans-serif;margin:0;letter-spacing:.3px}
 {
 const $=id=>document.getElementById(id);
 const KEY='repcounter.v1';
-const def={mode:'reps',reps:0,goal:0,best:0,setReps:0,tReps:10,tSets:3,restS:60,auto:true,sets:[],exercise:'',history:[]};
+const def={mode:'reps',reps:0,goal:0,best:0,setReps:0,tReps:10,tSets:3,restS:60,auto:true,sets:[],exercise:'',history:[],holdS:30,hReps:1,hSets:3,repRest:10,getReady:5};
 let S={...def};
 try{const raw=localStorage.getItem(KEY);if(raw)S={...def,...JSON.parse(raw)}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-const lim={tReps:[1,200],tSets:[1,30],restS:[0,600],goal:[0,1000]};
+const lim={tReps:[1,200],tSets:[1,30],restS:[0,600],goal:[0,1000],holdS:[5,600],hReps:[1,20],hSets:[1,30],repRest:[0,120],getReady:[0,30]};
 let restEnd=0,restTimer=null,doneMsg='';
 const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const PRESETS=['Push-ups','Squats','Pull-ups','Sit-ups','Crunches','Lunges','Burpees','Dips','Jumping jacks','Bench press','Deadlift','Shoulder press','Bicep curls','Rows','Plank (seconds)'];
@@ -194,10 +211,10 @@ let armedDel=null,editId=null,formSets=[];
 const clock=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
 
 function render(){
-  const q=S.mode==='quick',sets=S.mode==='sets'||q;
-  $('mReps').setAttribute('aria-pressed',S.mode==='reps');$('mSets').setAttribute('aria-pressed',S.mode==='sets');$('mQuick').setAttribute('aria-pressed',q);
-  $('setCard').hidden=!sets;$('logCard').hidden=!sets;$('repCard').hidden=sets;
-  $('finish').hidden=S.mode!=='sets';$('plus5').hidden=sets;$('autoRow').hidden=q;$('quickHint').hidden=!q;
+  const h=S.mode==='hold',q=S.mode==='quick',sets=S.mode==='sets'||q;
+  $('mReps').setAttribute('aria-pressed',S.mode==='reps');$('mSets').setAttribute('aria-pressed',S.mode==='sets');$('mQuick').setAttribute('aria-pressed',q);$('mHold').setAttribute('aria-pressed',h);
+  $('setCard').hidden=!sets;$('logCard').hidden=!sets&&!h;$('repCard').hidden=sets||h;$('holdCard').hidden=!h;$('minus').hidden=h;
+  $('finish').hidden=S.mode!=='sets';$('plus5').hidden=sets||h;$('autoRow').hidden=q;$('quickHint').hidden=!q;
   $('minus').textContent=q?'−1 rep':'−1';$('minus').setAttribute('aria-label',q?'Take one rep off the last set':'Remove one rep');
   $('reset').textContent=q?'Undo set':'Reset';
   const n=q?S.sets.length:sets?S.setReps:S.reps;
@@ -210,11 +227,14 @@ function render(){
   $('arc').style.strokeDashoffset=295.3*(1-p);
   for(const k of['tReps','tSets','restS','goal'])$(k).textContent=S[k];
   $('best').textContent=S.best;$('auto').checked=S.auto;
-  $('sDone').textContent=S.sets.length+'/'+S.tSets;
+  document.querySelectorAll('[data-o]').forEach(o=>o.textContent=S[o.dataset.o]);
+  $('sDone').textContent=S.sets.length+'/'+(h?S.hSets:S.tSets);
   $('sTotal').textContent=S.sets.reduce((a,b)=>a+b.reps,0);
-  $('log').innerHTML=S.sets.map((s,i)=>'<li><span>Set '+(i+1)+': '+Number(s.reps)+' reps</span><em>'+clock(s.at)+'</em></li>').join('');
+  $('sTotalL').textContent=h?'total holds':'total reps';
+  $('log').innerHTML=S.sets.map((s,i)=>'<li><span>Set '+(i+1)+': '+(s.hold?Number(s.reps)+(s.reps==1?' hold':' holds')+' × '+fmtS(s.hold):Number(s.reps)+' reps')+'</span><em>'+clock(s.at)+'</em></li>').join('');
   $('empty').hidden=S.sets.length>0;$('undoSet').disabled=!S.sets.length;
   $('done').textContent=doneMsg;
+  if(h){$('reset').textContent=ph==='idle'?'Reset':'Stop';renderHold()}else{$('plate').classList.remove('holding','readying');$('arc').setAttribute('stroke','#3ee07a')}
   if(document.activeElement!==$('exName'))$('exName').value=S.exercise;
   renderHist();
 }
@@ -225,14 +245,17 @@ function renderHist(){
   const days=[...new Set(S.history.map(e=>e.date))].sort().reverse();
   $('hist').innerHTML=days.map(k=>'<p class="day">'+esc(dayLabel(k))+'</p>'+S.history.filter(e=>e.date===k).sort((a,b)=>a.at-b.at).map(e=>{
     const reps=e.sets.reduce((a,b)=>a+Number(b),0);
-    return '<div class="ent"><b>'+esc(e.name)+'</b><small>'+e.sets.length+(e.sets.length===1?' set':' sets')+' · '+e.sets.map(Number).join(', ')+' · '+reps+' reps'+(e.weight?' · '+esc(e.weight):'')+'</small><div class="acts"><button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'"'+(armedDel===e.id?' class="warn">Sure?':'>Delete')+'</button></div></div>'}).join('')).join('');
+    const det=e.hold?e.sets.map(Number).join(', ')+(reps===1?' hold':' holds')+' × '+fmtS(Number(e.hold))+' · '+fmtS(reps*Number(e.hold))+' total':e.sets.map(Number).join(', ')+' · '+reps+' reps';
+    return '<div class="ent"><b>'+esc(e.name)+'</b><small>'+e.sets.length+(e.sets.length===1?' set':' sets')+' · '+det+(e.weight?' · '+esc(e.weight):'')+'</small><div class="acts"><button data-edit="'+esc(e.id)+'">Edit</button><button data-del="'+esc(e.id)+'"'+(armedDel===e.id?' class="warn">Sure?':'>Delete')+'</button></div></div>'}).join('')).join('');
 }
 function saveCurrent(){
   const q=S.mode!=='reps';
   const sets=q?S.sets.map(x=>x.reps):(S.reps?[S.reps]:[]);
   if(!sets.length){doneMsg=q?'Finish at least one set first':'Count some reps first';render();return}
   const name=S.exercise.trim()||'Workout';
-  S.history.push({id:newId(),date:today(),name,sets,weight:'',at:Date.now()});
+  const ent={id:newId(),date:today(),name,sets,weight:'',at:Date.now()};
+  if(S.mode==='hold'){ent.hold=(S.sets[0]&&S.sets[0].hold)||S.holdS;stopHold()}
+  S.history.push(ent);
   if(q){S.sets=[];S.setReps=0;stopRest()}else S.reps=0;
   doneMsg='Saved '+name+' to today\'s log';save();render();
 }
@@ -241,8 +264,8 @@ function drawFormSets(){
 }
 function openForm(e){
   editId=e?e.id:null;$('formTitle').textContent=e?'Edit exercise':'Add exercise';
-  $('fName').value=e?e.name:S.exercise;$('fDate').value=e?e.date:today();$('fWeight').value=e?e.weight||'':'';
-  formSets=e?e.sets.slice():Array(S.tSets).fill(S.tReps);$('fErr').textContent='';
+  $('fName').value=e?e.name:S.exercise;$('fDate').value=e?e.date:today();$('fWeight').value=e?e.weight||'':'';$('fHold').value=e&&e.hold?e.hold:(!e&&S.mode==='hold'?S.holdS:'');
+  formSets=e?e.sets.slice():S.mode==='hold'?Array(S.hSets).fill(S.hReps):Array(S.tSets).fill(S.tReps);$('fErr').textContent='';
   drawFormSets();$('sheet').hidden=false;$('fName').focus();
 }
 function closeForm(){$('sheet').hidden=true;editId=null}
@@ -271,21 +294,82 @@ function finishSet(){
   else{doneMsg='Set '+S.sets.length+' done';startRest()}
   save();render();
 }
+const fmtS=x=>x>=60?fmt(Math.round(x)):Math.round(x)+'s';
+let ph='idle',phEnd=0,phLeft=0,phPrev='',hTimer=null,lastSec=-1,ac=null,wl=null;
+function beep(f=880,d=.15){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+function unwake(){try{wl&&wl.release()}catch(e){}wl=null}
+function startPhase(p,secs){
+  if(secs<=0){phaseDone(p);return}
+  ph=p;phEnd=Date.now()+secs*1000;lastSec=-1;
+  if(!hTimer)hTimer=setInterval(hTick,200);
+  renderHold();
+}
+function phaseDone(p){
+  if(p==='ready'||p==='gap'){beep(1320,.35);buzz(200);startPhase('hold',S.holdS);return}
+  if(p==='hold'){
+    beep(990,.25);setTimeout(()=>beep(990,.45),300);buzz([300,100,300]);
+    S.setReps++;
+    if(S.setReps>=S.hReps){
+      S.sets.push({reps:S.setReps,hold:S.holdS,at:Date.now()});S.setReps=0;stopHold();
+      if(S.sets.length>=S.hSets)doneMsg='Workout done: '+S.sets.length+' sets!';else{doneMsg='Set '+S.sets.length+' done';startRest()}
+      save();render();return;
+    }
+    save();startPhase('gap',S.repRest);render();
+  }
+}
+function hTick(){
+  if(ph==='idle'||ph==='paused')return;
+  const ms=phEnd-Date.now();
+  if(ms<=0){phaseDone(ph);return}
+  const left=Math.ceil(ms/1000);
+  if(left!==lastSec&&left<=3&&ph!=='hold')beep(660,.12);
+  if(left!==lastSec&&left<=3&&ph==='hold')beep(880,.08);
+  lastSec=left;renderHold();
+}
+function stopHold(){clearInterval(hTimer);hTimer=null;ph='idle';unwake()}
+function holdTap(){
+  if(ph==='idle'){
+    if(S.sets.length>=S.hSets){doneMsg='All '+S.hSets+' sets done. Save to log, or Clear to start again.';render();return}
+    doneMsg='';stopRest();beep(660,.05);wake();startPhase('ready',S.getReady);render();
+  }else if(ph==='paused'){phEnd=Date.now()+phLeft;ph=phPrev;wake();if(!hTimer)hTimer=setInterval(hTick,200);render()}
+  else{phLeft=Math.max(0,phEnd-Date.now());phPrev=ph;ph='paused';clearInterval(hTimer);hTimer=null;render()}
+}
+function renderHold(){
+  const pl=$('plate'),cur=ph==='paused'?phPrev:ph;
+  pl.classList.toggle('holding',cur==='hold');pl.classList.toggle('readying',cur==='ready'||cur==='gap');
+  const tap=document.querySelector('.tap');
+  if(ph==='idle'){
+    $('num').textContent=fmtS(S.holdS);
+    $('tag').textContent=S.sets.length>=S.hSets?'All sets done':'Set '+(S.sets.length+1)+' of '+S.hSets+(S.hReps>1?' · hold '+(S.setReps+1)+' of '+S.hReps:'');
+    tap.textContent='Tap to start';pl.setAttribute('aria-label','Start the hold timer');
+    $('arc').setAttribute('stroke','#3ee07a');$('arc').style.strokeDashoffset=295.3*(1-Math.min(S.sets.length/S.hSets,1));return;
+  }
+  const ms=ph==='paused'?phLeft:Math.max(0,phEnd-Date.now()),secs=Math.ceil(ms/1000);
+  $('num').textContent=secs>=60?fmt(secs):secs;
+  $('tag').textContent=({ready:'Get ready',gap:'Rest · next hold',hold:'Hold! '+(S.setReps+1)+' of '+S.hReps})[cur]+(ph==='paused'?' · paused':'');
+  tap.textContent=ph==='paused'?'Tap to resume':'Tap to pause';pl.setAttribute('aria-label',ph==='paused'?'Resume':'Pause');
+  const tot=(cur==='hold'?S.holdS:cur==='gap'?S.repRest:S.getReady)*1000;
+  $('arc').setAttribute('stroke',cur==='hold'?'#ffffff':'#9be7df');
+  $('arc').style.strokeDashoffset=295.3*(cur==='hold'?ms/tot:1-ms/tot);
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ph!=='idle'&&ph!=='paused')wake()});
 function startRest(){if(!S.restS)return;restEnd=Date.now()+S.restS*1000;$('rest').classList.add('on');tick();clearInterval(restTimer);restTimer=setInterval(tick,250)}
 function stopRest(){clearInterval(restTimer);restTimer=null;$('rest').classList.remove('on')}
-function tick(){const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){stopRest();buzz([200,100,200]);doneMsg='Rest over, go!';render();return}$('restT').textContent=fmt(left)}
+function tick(){const left=Math.ceil((restEnd-Date.now())/1000);if(left<=0){stopRest();buzz([200,100,200]);if(S.mode==='hold')beep(1320,.4);doneMsg='Rest over, go!';render();return}$('restT').textContent=fmt(left)}
 
-$('plate').addEventListener('click',()=>{flash();S.mode==='quick'?quickSet():add(1)});
+$('plate').addEventListener('click',()=>{flash();S.mode==='hold'?holdTap():S.mode==='quick'?quickSet():add(1)});
 $('minus').addEventListener('click',()=>add(-1));
 $('plus5').addEventListener('click',()=>add(5));
-$('reset').addEventListener('click',()=>{doneMsg='';if(S.mode==='quick'){S.sets.pop();stopRest();save();render();return}if(S.mode==='sets')S.setReps=0;else S.reps=0;save();render()});
+$('reset').addEventListener('click',()=>{doneMsg='';if(S.mode==='hold'){stopHold();S.setReps=0;save();render();return}if(S.mode==='quick'){S.sets.pop();stopRest();save();render();return}if(S.mode==='sets')S.setReps=0;else S.reps=0;save();render()});
 $('finish').addEventListener('click',finishSet);
-$('mReps').addEventListener('click',()=>{S.mode='reps';doneMsg='';save();render()});
-$('mSets').addEventListener('click',()=>{S.mode='sets';doneMsg='';save();render()});
-$('mQuick').addEventListener('click',()=>{S.mode='quick';S.setReps=0;doneMsg='';save();render()});
+$('mHold').addEventListener('click',()=>{if(S.mode!=='hold'){S.sets=[];S.setReps=0}S.mode='hold';doneMsg='';stopRest();save();render()});
+$('mReps').addEventListener('click',()=>{stopHold();S.mode='reps';doneMsg='';save();render()});
+$('mSets').addEventListener('click',()=>{if(S.mode==='hold'){stopHold();S.sets=[];S.setReps=0}S.mode='sets';doneMsg='';save();render()});
+$('mQuick').addEventListener('click',()=>{if(S.mode==='hold'){stopHold();S.sets=[]}S.mode='quick';S.setReps=0;doneMsg='';save();render()});
 $('auto').addEventListener('change',e=>{S.auto=e.target.checked;save()});
-$('undoSet').addEventListener('click',()=>{const s=S.sets.pop();if(s)S.setReps=s.reps;doneMsg='';stopRest();save();render()});
-$('newWorkout').addEventListener('click',()=>{S.sets=[];S.setReps=0;doneMsg='';stopRest();save();render()});
+$('undoSet').addEventListener('click',()=>{const s=S.sets.pop();if(s&&S.mode!=='hold')S.setReps=s.reps;if(S.mode==='hold'){stopHold();S.setReps=0}doneMsg='';stopRest();save();render()});
+$('newWorkout').addEventListener('click',()=>{stopHold();S.sets=[];S.setReps=0;doneMsg='';stopRest();save();render()});
 $('exName').addEventListener('input',e=>{S.exercise=e.target.value;save()});
 $('saveSets').addEventListener('click',saveCurrent);
 $('saveReps').addEventListener('click',saveCurrent);
@@ -308,7 +392,8 @@ $('entryForm').addEventListener('submit',e=>{
   if(!sets.length){$('fErr').textContent='Add at least one set with reps';return}
   const weight=$('fWeight').value.trim();
   const old=S.history.find(x=>x.id===editId);
-  if(old)Object.assign(old,{name,date,sets,weight});else S.history.push({id:newId(),date,name,sets,weight,at:Date.now()});
+  const hv=Math.round(Number($('fHold').value)),hold=hv>0?hv:undefined;
+  if(old)Object.assign(old,{name,date,sets,weight,hold});else S.history.push({id:newId(),date,name,sets,weight,hold,at:Date.now()});
   save();closeForm();renderHist();
 });
 $('rest15').addEventListener('click',()=>{restEnd+=15000;tick()});
@@ -318,8 +403,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('sheet').hidden){closeForm();return}
   if(e.target.tagName==='INPUT'||!$('sheet').hidden)return;
   if(e.code==='Space'&&e.target.id!=='plate'&&e.target.tagName==='BUTTON')return;
-  if(e.code==='Space'){e.preventDefault();if(e.target.id!=='plate'){flash();S.mode==='quick'?quickSet():add(1)}}
-  else if(e.code==='Backspace'){e.preventDefault();add(-1)}
+  if(e.code==='Space'){e.preventDefault();if(e.target.id!=='plate'){flash();S.mode==='hold'?holdTap():S.mode==='quick'?quickSet():add(1)}}
+  else if(e.code==='Backspace'&&S.mode!=='hold'){e.preventDefault();add(-1)}
 });
 render();
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
